@@ -159,7 +159,7 @@ namespace date
 #endif  // HAS_VOID_T
 
 #ifndef HAS_TM_ZONE
-#  if defined(__GLIBC__) || defined(__ANDROID__) || (defined(__GNUC__) && __GNUC__ > 4)
+#  if defined(__GLIBC__) || defined(__ANDROID__) || (defined(__GNUC__) && __GNUC__ > 4 && !defined(_WIN32))
 #    define HAS_TM_ZONE 1
 #  else
 #    define HAS_TM_ZONE 0
