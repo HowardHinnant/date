@@ -5194,7 +5194,7 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     // short of overriding the system time zone temporarilly, we cannot fix this.
                     // This is better handled in C++20 std::chrono.
 #  if HAS_TM_ZONE
-                    tm.tm_zone = abbrev != nullptr ? abbrev->c_str() : nullptr;
+                    tm.tm_zone = const_cast<char*>(abbrev != nullptr ? abbrev->c_str() : nullptr);
                     tm.tm_gmtoff = offset_sec != nullptr ? static_cast<int>(offset_sec->count()) : 0;
 #  endif
                     CharT f[3] = {'%'};
@@ -6013,7 +6013,7 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     tm.tm_hour = static_cast<int>(fds.tod.hours().count());
                     // See comment in %c and %x formats.
 #  if HAS_TM_ZONE
-                    tm.tm_zone = abbrev != nullptr ? abbrev->c_str() : nullptr;
+                    tm.tm_zone = const_cast<char*>(abbrev != nullptr ? abbrev->c_str() : nullptr);
                     tm.tm_gmtoff = offset_sec != nullptr ? static_cast<int>(offset_sec->count()) : 0;
 #  endif
                     CharT f[3] = {'%'};
