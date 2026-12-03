@@ -185,8 +185,8 @@ main()
         assert(zt.get_time_zone()->name() == "America/New_York");
         try
         {
-            zoned_seconds zt1 = {locate_zone("America/New_York"),
-                                 local_days{2017_y/mar/sun[2]} + hours{2} + minutes{15}};
+            zt = {locate_zone("America/New_York"),
+                  local_days{2017_y/mar/sun[2]} + hours{2} + minutes{15}};
             assert(false);
         }
         catch(const nonexistent_local_time&)
@@ -194,8 +194,8 @@ main()
         }
         try
         {
-            zoned_seconds zt1 = {locate_zone("America/New_York"),
-                                 local_days{2017_y/nov/sun[1]} + hours{1} + minutes{15}};
+            zt = {locate_zone("America/New_York"),
+                  local_days{2017_y/nov/sun[1]} + hours{1} + minutes{15}};
             assert(false);
         }
         catch(const ambiguous_local_time&)
@@ -212,8 +212,7 @@ main()
         assert(zt.get_time_zone()->name() == "America/New_York");
         try
         {
-            zoned_seconds zt1 = {"America/New_York",
-                                 local_days{2017_y/mar/sun[2]} + hours{2} + minutes{15}};
+            zt = {"America/New_York", local_days{2017_y/mar/sun[2]} + hours{2} + minutes{15}};
             assert(false);
         }
         catch(const nonexistent_local_time&)
@@ -221,8 +220,7 @@ main()
         }
         try
         {
-            zoned_seconds zt1 = {"America/New_York",
-                                 local_days{2017_y/nov/sun[1]} + hours{1} + minutes{15}};
+            zt = {"America/New_York", local_days{2017_y/nov/sun[1]} + hours{1} + minutes{15}};
             assert(false);
         }
         catch(const ambiguous_local_time&)
