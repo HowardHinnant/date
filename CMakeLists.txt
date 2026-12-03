@@ -17,7 +17,12 @@
 
 cmake_minimum_required( VERSION 3.12 )
 
-project( date VERSION 3.0.6 )
+project(date
+  VERSION 3.0.6
+  DESCRIPTION "A date and time library based on the C++11/14/17 <chrono> header"
+  HOMEPAGE_URL "https://github.com/HowardHinnant/date/"
+  LANGUAGES CXX
+)
 set(ABI_VERSION 3) # used as SOVERSION, increment when ABI changes
 
 get_directory_property( has_parent PARENT_DIRECTORY )
