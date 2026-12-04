@@ -17,6 +17,7 @@
 
 cmake_minimum_required( VERSION 3.12 )
 
+include(GNUInstallDirs)
 # Include the add_feature_option macro
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(AddFeatureOption) # includes FetureSummary
@@ -53,10 +54,6 @@ add_feature_option( ENABLE_DATE_INSTALL "Enable install" ON )
 if( ENABLE_DATE_TESTING AND NOT BUILD_TZ_LIB )
     message(WARNING "Testing requested, but BUILD_TZ_LIB not ON - forcing the latter")
     set (BUILD_TZ_LIB ON CACHE BOOL "required for testing" FORCE)
-endif( )
-
-if( ENABLE_DATE_INSTALL )
-  include( GNUInstallDirs )
 endif( )
 
 #[===================================================================[
