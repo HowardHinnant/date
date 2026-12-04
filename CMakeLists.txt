@@ -15,7 +15,7 @@
 
 #]===================================================================]
 
-cmake_minimum_required( VERSION 3.12 )
+cmake_minimum_required( VERSION 3.15 )
 
 project(date
   VERSION 3.0.6
@@ -26,11 +26,6 @@ project(date
 set(ABI_VERSION 3) # used as SOVERSION, increment when ABI changes
 
 get_directory_property( has_parent PARENT_DIRECTORY )
-
-if (POLICY CMP0077)
-    # Allow CMake 3.13+ to override options when using FetchContent / add_subdirectory.
-    cmake_policy(SET CMP0077 NEW)
-endif ()
 
 # Override by setting on CMake command line.
 set( CMAKE_CXX_STANDARD 17 CACHE STRING "The C++ standard whose features are requested." )
@@ -105,10 +100,7 @@ set(TARGET_HEADERS
     include/date/julian.h
 )
 
-if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.15)
-    # public headers will get installed:
-    set_target_properties( date PROPERTIES PUBLIC_HEADER "${TARGET_HEADERS}" )
-endif ()
+set_target_properties( date PROPERTIES PUBLIC_HEADER "${TARGET_HEADERS}" )
 
 # These used to be set with generator expressions,
 #
@@ -228,11 +220,6 @@ if( ENABLE_DATE_INSTALL )
       EXPORT dateConfig
       PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/date )
   export( TARGETS date NAMESPACE date:: FILE dateTargets.cmake )
-  if (CMAKE_VERSION VERSION_LESS 3.15)
-      install(
-          FILES ${TARGET_HEADERS}
-          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/date )
-  endif ()
 
   if( BUILD_TZ_LIB )
       install( TARGETS date-tz
