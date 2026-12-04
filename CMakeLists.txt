@@ -15,7 +15,7 @@
 
 #]===================================================================]
 
-cmake_minimum_required( VERSION 3.13 )
+cmake_minimum_required( VERSION 3.15 )
 
 project(date
   VERSION 3.0.6
@@ -100,10 +100,7 @@ set(TARGET_HEADERS
     include/date/julian.h
 )
 
-if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.15)
-    # public headers will get installed:
-    set_target_properties( date PROPERTIES PUBLIC_HEADER "${TARGET_HEADERS}" )
-endif ()
+set_target_properties( date PROPERTIES PUBLIC_HEADER "${TARGET_HEADERS}" )
 
 # These used to be set with generator expressions,
 #
@@ -223,11 +220,6 @@ if( ENABLE_DATE_INSTALL )
       EXPORT dateConfig
       PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/date )
   export( TARGETS date NAMESPACE date:: FILE dateTargets.cmake )
-  if (CMAKE_VERSION VERSION_LESS 3.15)
-      install(
-          FILES ${TARGET_HEADERS}
-          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/date )
-  endif ()
 
   if( BUILD_TZ_LIB )
       install( TARGETS date-tz
