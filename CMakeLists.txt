@@ -17,6 +17,11 @@
 
 cmake_minimum_required( VERSION 3.15 )
 
+include(GNUInstallDirs)
+# Include the add_feature_option macro
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+include(AddFeatureOption) # includes FetureSummary
+
 project(date
   VERSION 3.0.6
   DESCRIPTION "A date and time library based on the C++11/14/17 <chrono> header"
@@ -30,40 +35,21 @@ get_directory_property( has_parent PARENT_DIRECTORY )
 # Override by setting on CMake command line.
 set( CMAKE_CXX_STANDARD 17 CACHE STRING "The C++ standard whose features are requested." )
 
-option( USE_SYSTEM_TZ_DB "Use the operating system's timezone database" OFF )
-option( MANUAL_TZ_DB "User will set TZ DB manually by invoking set_install in their code" OFF )
-option( USE_TZ_DB_IN_DOT "Save the timezone database in the current folder" OFF )
-option( BUILD_SHARED_LIBS  "Build a shared version of library" OFF )
-option( ENABLE_DATE_TESTING "Enable unit tests" OFF )
-option( DISABLE_STRING_VIEW "Disable string view" OFF )
-option( DISABLE_TM_ZONE "Disable support for tm::tm_zone extension" OFF )
-option( COMPILE_WITH_C_LOCALE "define ONLY_C_LOCALE=1" OFF )
-option( BUILD_TZ_LIB "build/install of TZ library" OFF )
-option( ENABLE_DATE_INSTALL "Enable install" ON )
+add_feature_option( USE_SYSTEM_TZ_DB "Use the operating system's timezone database" OFF )
+add_feature_option( MANUAL_TZ_DB "User will set TZ DB manually by invoking set_install in their code" OFF )
+add_feature_option( USE_TZ_DB_IN_DOT "Save the timezone database in the current folder" OFF )
+add_feature_option( BUILD_SHARED_LIBS  "Build a shared version of library" OFF )
+add_feature_option( ENABLE_DATE_TESTING "Enable unit tests" OFF )
+add_feature_option( DISABLE_STRING_VIEW "Disable string view" OFF )
+add_feature_option( DISABLE_TM_ZONE "Disable support for tm::tm_zone extension" OFF )
+add_feature_option( COMPILE_WITH_C_LOCALE "define ONLY_C_LOCALE=1" OFF )
+add_feature_option( BUILD_TZ_LIB "build/install of TZ library" OFF )
+add_feature_option( ENABLE_DATE_INSTALL "Enable install" ON )
 
 if( ENABLE_DATE_TESTING AND NOT BUILD_TZ_LIB )
     message(WARNING "Testing requested, but BUILD_TZ_LIB not ON - forcing the latter")
     set (BUILD_TZ_LIB ON CACHE BOOL "required for testing" FORCE)
 endif( )
-
-if( ENABLE_DATE_INSTALL )
-  include( GNUInstallDirs )
-endif( )
-
-function( print_option OPT )
-    if ( NOT DEFINED PRINT_OPTION_CURR_${OPT} OR ( NOT PRINT_OPTION_CURR_${OPT} STREQUAL ${OPT} ) )
-        set( PRINT_OPTION_CURR_${OPT} ${${OPT}} CACHE BOOL "" )
-        mark_as_advanced(PRINT_OPTION_CURR_${OPT})
-        message( "# date: ${OPT} ${${OPT}}" )
-    endif( )
-endfunction( )
-
-print_option( USE_SYSTEM_TZ_DB )
-print_option( MANUAL_TZ_DB )
-print_option( USE_TZ_DB_IN_DOT )
-print_option( BUILD_SHARED_LIBS  )
-print_option( ENABLE_DATE_TESTING )
-print_option( DISABLE_STRING_VIEW )
 
 #[===================================================================[
    date (header only) library
@@ -325,3 +311,5 @@ if( ENABLE_DATE_TESTING )
         endif( )
     endforeach( )
 endif( )
+
+feature_summary(WHAT ALL)
