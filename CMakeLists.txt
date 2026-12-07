@@ -233,7 +233,7 @@ endif( )
 
 if ( BUILD_TZ_LIB )
   install(
-    FILES ${CMAKE_BINARY_DIR}/date.pc
+    FILES ${CMAKE_CURRENT_BINARY_DIR}/date.pc
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif( )
 
