@@ -6412,7 +6412,7 @@ read_unsigned(std::basic_istream<CharT, Traits>& is, unsigned m = 1, unsigned M 
 {
     unsigned x = 0;
     unsigned count = 0;
-    while (true)
+    while (count < M)
     {
         auto ic = is.peek();
         if (Traits::eq_int_type(ic, Traits::eof()))
@@ -6423,8 +6423,6 @@ read_unsigned(std::basic_istream<CharT, Traits>& is, unsigned m = 1, unsigned M 
         (void)is.get();
         ++count;
         x = 10*x + static_cast<unsigned>(c - '0');
-        if (count == M)
-            break;
     }
     if (count < m)
         is.setstate(std::ios::failbit);
