@@ -6604,13 +6604,12 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned c
     auto const decimal_point = Traits::to_int_type(
         std::use_facet<std::numpunct<CharT>>(is.getloc()).decimal_point());
 #endif
-    unsigned count = 0;
     unsigned icount = 0;
     unsigned fcount = 0;
     Rep i(0);
     Rep f(0);
     bool parsing_fraction = false;
-    while (true)
+    for (unsigned count = 0; count < M; ++count)
     {
         auto const ic = is.peek();
         if (Traits::eq_int_type(ic, Traits::eof()))
@@ -6636,8 +6635,6 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned c
             }
         }
         (void)is.get();
-        if (++count == M)
-            break;
     }
     if (icount + fcount >= m)
     {
