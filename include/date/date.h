@@ -10,6 +10,7 @@
 // Copyright (c) 2018, 2019 Tomasz Kamiński
 // Copyright (c) 2019 Jiangang Zhuang
 // Copyright (c) 2026 fhgffy
+// Copyright (c) 2026 wissaaamm
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -7788,7 +7789,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                 }
                 else  // !command
                 {
-                    if (isspace(static_cast<unsigned char>(*fmt)))
+                    if (isspace(*fmt, is.getloc()))
                     {
                         // space matches 0 or more white space characters
                         if (is.good())

@@ -2,6 +2,7 @@
 //
 // Copyright (c) 2016 Howard Hinnant
 // Copyright (c) 2026 fhgffy
+// Copyright (c) 2026 wissaaamm
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -1178,6 +1179,20 @@ test_wide_non_ascii()
     using namespace std;
     using namespace date;
     using namespace std::chrono;
+    {
+        // The low byte of U+2020 is a space, but the dagger is a literal.
+        wistringstream in{L"2017-05-04\u202001:02:03"};
+        local_seconds tp;
+        in >> parse(L"%F\u2020%T", tp);
+        assert(!in.fail());
+        assert(tp == local_days{2017_y/may/4} + 1h + 2min + 3s);
+    }
+    {
+        wistringstream in{L"2017-05-04 01:02:03"};
+        local_seconds tp;
+        in >> parse(L"%F\u2020%T", tp);
+        assert(in.fail());
+    }
     {
         // U+0132 U+0130 U+0132 U+0136 are not digits
         wistringstream in{L"\u0132\u0130\u0132\u0136-01-02"};
