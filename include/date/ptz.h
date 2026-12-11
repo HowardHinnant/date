@@ -124,7 +124,7 @@ class rule
     std::chrono::duration<std::int32_t> time_ = std::chrono::hours{2};
 
 public:
-    rule() : mode_(off) {}
+    rule() : n_{}, mode_(off) {}
 
     bool ok() const {return mode_ != off;}
     chr::local_seconds operator()(chr::year y) const;
