@@ -28,7 +28,6 @@ project(date
   HOMEPAGE_URL "https://github.com/HowardHinnant/date/"
   LANGUAGES CXX
 )
-set(ABI_VERSION 3) # used as SOVERSION, increment when ABI changes
 
 get_directory_property( has_parent PARENT_DIRECTORY )
 
@@ -161,7 +160,7 @@ if( BUILD_TZ_LIB )
         POSITION_INDEPENDENT_CODE ON
         PUBLIC_HEADER "${TZ_HEADERS}"
         VERSION "${PROJECT_VERSION}"
-        SOVERSION "${ABI_VERSION}" )
+        SOVERSION ${PROJECT_VERSION_MAJOR} )
     if( NOT MSVC )
         find_package( Threads )
         target_link_libraries( date-tz PUBLIC Threads::Threads )
