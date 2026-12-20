@@ -6434,6 +6434,12 @@ template <class CharT, class Traits>
 int
 read_signed(std::basic_istream<CharT, Traits>& is, unsigned m = 1, unsigned M = 10)
 {
+    if (M == 0)
+    {
+        if (m > 0)
+            is.setstate(std::ios::failbit);
+        return 0;
+    }
     auto ic = is.peek();
     if (!Traits::eq_int_type(ic, Traits::eof()))
     {
