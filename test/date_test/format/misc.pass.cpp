@@ -48,4 +48,15 @@ main()
     test<year_month>("%y%m", "1703", "%Y-%m", "2017-03");
     test<month_day>("%m/%d", "3/25", "%m/%d", "03/25");
     test<weekday>("%w", "3", "%w", "3");
+
+    // A zero width leaves no room for a sign or any digits, so a signed
+    // field such as %0Y must fail instead of consuming the sign and then
+    // reading an unbounded number of digits.
+    for (auto input : {"-2017-03-25", "+2017-03-25", "2017-03-25"})
+    {
+        std::istringstream in{input};
+        year_month_day ymd;
+        in >> parse("%0Y-%m-%d", ymd);
+        assert(in.fail());
+    }
 }
