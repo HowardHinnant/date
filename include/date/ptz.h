@@ -576,7 +576,8 @@ time_zone::get_info(chr::local_time<Duration> tp) const
         auto utcs = sys_seconds{floor<seconds>(tp - offset_).time_since_epoch()};
         auto utcd = sys_seconds{floor<seconds>(tp - (offset_ + save_)).time_since_epoch()};
         auto northern = start <= end;
-        if ((utcs < start) != (utcd < start))
+        // RFC 9636 3.3.1: all-year DST ends at the instant that it starts again
+        if ((utcs < start) != (utcd < start) && start != get_prev_end(y))
         {
             if (northern)
                 r.first.begin = get_prev_end(y);
@@ -596,7 +597,7 @@ time_zone::get_info(chr::local_time<Duration> tp) const
             r.result = save_ > seconds{0} ? local_info::nonexistent
                                           : local_info::ambiguous;
         }
-        else if ((utcs < end) != (utcd < end))
+        else if ((utcs < end) != (utcd < end) && end != get_next_start(y))
         {
             if (northern)
                 r.first.begin = start;

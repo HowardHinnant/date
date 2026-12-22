@@ -144,4 +144,16 @@ main()
     tp = local_days{2025_y/7/1};
     assert(tzp.get_info(tp).result == local_info::unique);
     assert(is_equal(tzi->get_info(tp), tzp.get_info(tp)));
+
+    // RFC 9636 section 3.3.1: all-year DST has no transition at the new year
+    for (auto s : {"EST5EDT,0/0,J365/25", "XXX3EDT4,0/0,J365/23"})
+    {
+        tzp = Posix::time_zone{s};
+        for (auto t : {local_days{2024_y/12/31} + 23h + 30min,
+                       local_days{2025_y/1/1} + 30min})
+        {
+            assert(tzp.get_info(t).result == local_info::unique);
+            assert(tzp.get_info(t).first.offset == -4h);
+        }
+    }
 }
