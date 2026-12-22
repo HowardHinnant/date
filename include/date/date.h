@@ -7881,6 +7881,9 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                 year_month_day ymd_trial = sys_days(year{G-1}/December/Thursday[last]) +
                                            (Monday-Thursday) + weeks{V-1} +
                                            (weekday{static_cast<unsigned>(wd)}-Monday);
+                if (V < 1 || sys_days(ymd_trial) >=
+                        sys_days(year{G}/December/Thursday[last]) + (Monday-Thursday))
+                    goto broken;
                 if (Y == not_a_year)
                     Y = static_cast<int>(ymd_trial.year());
                 else if (year{Y} != ymd_trial.year())
