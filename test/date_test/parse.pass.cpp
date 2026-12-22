@@ -868,6 +868,31 @@ test_GV()
         assert(!in.bad());
         assert(tp == sys_days{2016_y/12/26});
     }
+    {
+        std::istringstream in{"2020-53-7"};
+        sys_days tp;
+        in >> parse("%G-%V-%u", tp);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(tp == sys_days{2021_y/1/3});
+    }
+    {
+        // 2021 has no week 53
+        std::istringstream in{"2021-53-1"};
+        sys_days tp;
+        in >> parse("%G-%V-%u", tp);
+        assert(in.fail());
+        assert(!in.bad());
+        assert(tp == sys_days{});
+    }
+    {
+        std::istringstream in{"2021-00-1"};
+        sys_days tp;
+        in >> parse("%G-%V-%u", tp);
+        assert(in.fail());
+        assert(!in.bad());
+        assert(tp == sys_days{});
+    }
 }
 
 void
