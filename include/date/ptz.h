@@ -680,10 +680,10 @@ operator<<(std::ostream& os, const time_zone& z)
     os << '{';
 #if HAS_CHRONO_20
     os << z.std_abbrev_ << ", " << z.dst_abbrev_ << ",  " << std::format("{:%T, }", z.offset_)
-       << std::format("{:%T, [}", z.save_) << z.start_rule_ << ", " << z.end_rule_ << ")}";
+       << std::format("{:%T, [}", z.save_) << z.start_rule_ << ", " << z.end_rule_ << "]}";
 #else
     os << z.std_abbrev_ << ", " << z.dst_abbrev_ << date::format(", %T, ", z.offset_)
-       << date::format("%T, [", z.save_) << z.start_rule_ << ", " << z.end_rule_ << ")}";
+       << date::format("%T, [", z.save_) << z.start_rule_ << ", " << z.end_rule_ << "]}";
 #endif
     return os;
 }
