@@ -49,6 +49,22 @@ auto const years_in_period = static_cast<int>(128);        // 29   + 3*33
 auto const days_in_first_cycle = static_cast<unsigned>(10592);  // 28/4 + 29*365
 auto const days_in_other_cycles = static_cast<unsigned>(12053); // 32/4 + 33*365
 auto const days_in_period = static_cast<unsigned>(46751);       // days_in_first_cycle + 3*days_in_other_cycles;
+
+// From 1178 on the leap years follow one 33 year cycle, without the 29 year cycles
+// in between.  This gives the leap years of the official calendar, as published by
+// the Calendar Center of the University of Tehran for the years 1206 to 1498.
+auto const first_year_of_33 = static_cast<int>(1178);
+auto const first_day_of_33 = static_cast<int>(-62377);          // 1799-03-21
+auto const unix_time_shift_of_33 = static_cast<int>(492268);
+
+// Days before the year y, counted from 1/1/1 of the 33 year cycle
+CONSTCD11
+inline
+int
+days_before_year_of_33(int y) NOEXCEPT
+{
+    return 365*(y-1) + (8*y + 21)/33;
+}
 }
 
 // durations
@@ -1086,6 +1102,8 @@ bool
 year::is_leap() const NOEXCEPT
 {
   using namespace internal;
+  if (y_ >= first_year_of_33)
+    return (8*y_ + 21)%33 >= 25;
   auto const y = static_cast<int>(y_)-475;
   auto const era_d = static_cast<int>(y >= 0 ? y : y-years_in_era+1) / static_cast<double>(years_in_era);
   auto const era = static_cast<int>(era_d);
@@ -2222,9 +2240,13 @@ year_month_day::to_days() const NOEXCEPT
              "This algorithm has not been ported to a 16 bit signed integer");
 
     using namespace internal;
-    auto const y = static_cast<int>(y_) - 475;
     auto const m = static_cast<unsigned>(m_);
     auto const d = static_cast<unsigned>(d_);
+    auto const doy = 30*(m-1) + ((m > 6) ? 6 : m-1) + d-1;                     // [0, 365]
+    if (static_cast<int>(y_) >= first_year_of_33)
+        return days{days_before_year_of_33(static_cast<int>(y_)) + static_cast<int>(doy)
+                    - unix_time_shift_of_33};
+    auto const y = static_cast<int>(y_) - 475;
     auto const era_d = static_cast<int>(y >= 0 ? y : y-years_in_era+1) / static_cast<double>(years_in_era);
     auto const era = static_cast<int>(era_d);
     auto const fdoe = static_cast<int>(epoch + era * days_in_era);
@@ -2242,7 +2264,6 @@ year_month_day::to_days() const NOEXCEPT
     auto const fdoyog = group*1461 + (yog+1)*365;
     auto const fdoyoe = fdop + fdoc + fdoyog;
 
-    auto const doy = 30*(m-1) + ((m > 6) ? 6 : m-1) + d-1;                     // [0, 365]
     auto const doe = fdoe + fdoyoe + doy;
     return days{doe - unix_time_shift};
 }
@@ -2349,6 +2370,15 @@ year_month_day::from_days(days dp) NOEXCEPT
              "This algorithm has not been ported to a 16 bit signed integer");
 
     using namespace internal;
+    if (dp.count() >= first_day_of_33)
+    {
+        auto const z = static_cast<int>(dp.count()) + unix_time_shift_of_33;
+        auto const y = z/12053*33 + (z%12053*33 + 3)/12053 + 1;
+        auto const doy = static_cast<unsigned>(z - days_before_year_of_33(y)); // [0, 365]
+        auto const m = doy < 186 ? doy/31 + 1 : (doy-186)/30 + 7;       // [1, 12]
+        auto const d = doy - (30*(m-1) + ((m > 6) ? 6 : m-1) - 1);      // [1, 31]
+        return year_month_day{solar_hijri::year(y), solar_hijri::month(m), solar_hijri::day(d)};
+    }
     auto const z = dp.count() + unix_time_shift;
     auto const delta = static_cast<int>(z - epoch);
     auto const era = static_cast<int>(delta >= 0 ? delta : delta-days_in_era+1) / static_cast<double>(days_in_era);
