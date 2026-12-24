@@ -11,6 +11,7 @@
 // Copyright (c) 2019 Jiangang Zhuang
 // Copyright (c) 2026 fhgffy
 // Copyright (c) 2026 wissaaamm
+// Copyright (c) 2026 Mike McClintock
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -6423,7 +6424,14 @@ read_unsigned(std::basic_istream<CharT, Traits>& is, unsigned m = 1, unsigned M 
             break;
         (void)is.get();
         ++count;
-        x = 10*x + static_cast<unsigned>(c - '0');
+        auto const digit = static_cast<unsigned>(c - '0');
+        if (x > (static_cast<unsigned>(std::numeric_limits<int>::max())
+                     - digit) / 10)
+        {
+            is.setstate(std::ios::failbit);
+            return 0;
+        }
+        x = 10*x + digit;
     }
     if (count < m)
         is.setstate(std::ios::failbit);
@@ -7822,6 +7830,9 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                 // Convert y and an optional C to Y
                 if (!(0 <= y && y <= 99))
                     goto broken;
+                if (C == not_a_century && Y != not_a_year &&
+                    Y < numeric_limits<int>::min() + 100)
+                    goto broken;
                 if (C == not_a_century)
                 {
                     if (Y == not_a_year)
@@ -7836,6 +7847,10 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         C = (Y >= 0 ? Y : Y-100) / 100;
                     }
                 }
+                if ((C >= 0 && C > (numeric_limits<int>::max() - y) / 100) ||
+                    C < -21474837 ||
+                    (C == -21474837 && (y == 0 ? 100 : y) > 48))
+                    goto broken;
                 int tY;
                 if (C >= 0)
                     tY = 100*C + y;
@@ -7849,6 +7864,9 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
             {
                 // Convert g and an optional C to G
                 if (!(0 <= g && g <= 99))
+                    goto broken;
+                if (C == not_a_century && G != not_a_year &&
+                    G < numeric_limits<int>::min() + 100)
                     goto broken;
                 if (C == not_a_century)
                 {
@@ -7864,6 +7882,10 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         C = (G >= 0 ? G : G-100) / 100;
                     }
                 }
+                if ((C >= 0 && C > (numeric_limits<int>::max() - g) / 100) ||
+                    C < -21474837 ||
+                    (C == -21474837 && (g == 0 ? 100 : g) > 48))
+                    goto broken;
                 int tG;
                 if (C >= 0)
                     tG = 100*C + g;
@@ -7875,9 +7897,15 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
             }
             if (Y < static_cast<int>(year::min()) || Y > static_cast<int>(year::max()))
                 Y = not_a_year;
+            if (G != not_a_year &&
+                (G < static_cast<int>(year::min()) ||
+                 G > static_cast<int>(year::max())))
+                goto broken;
             bool computed = false;
             if (G != not_a_year && V != not_a_week_num && wd != not_a_weekday)
             {
+                if (V < 1 || V > 53)
+                    goto broken;
                 year_month_day ymd_trial = sys_days(year{G-1}/December/Thursday[last]) +
                                            (Monday-Thursday) + weeks{V-1} +
                                            (weekday{static_cast<unsigned>(wd)}-Monday);
@@ -7900,6 +7928,8 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
             }
             if (Y != not_a_year && U != not_a_week_num && wd != not_a_weekday)
             {
+                if (U < 0 || U > 53)
+                    goto broken;
                 year_month_day ymd_trial = sys_days(year{Y}/January/Sunday[1]) +
                                            weeks{U-1} +
                                            (weekday{static_cast<unsigned>(wd)} - Sunday);
@@ -7917,6 +7947,8 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
             }
             if (Y != not_a_year && W != not_a_week_num && wd != not_a_weekday)
             {
+                if (W < 0 || W > 53)
+                    goto broken;
                 year_month_day ymd_trial = sys_days(year{Y}/January/Monday[1]) +
                                            weeks{W-1} +
                                            (weekday{static_cast<unsigned>(wd)} - Monday);
@@ -7934,6 +7966,8 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
             }
             if (j != not_a_doy && Y != not_a_year)
             {
+                if (j < 1 || j > 366)
+                    goto broken;
                 auto ymd_trial = year_month_day{local_days(year{Y}/1/1) + days{j-1}};
                 if (year{Y} != ymd_trial.year())
                     goto broken;
