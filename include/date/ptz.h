@@ -145,9 +145,9 @@ operator==(const rule& x, const rule& y)
     {
     case rule::J:
     case rule::N:
-        return x.n_ == y.n_;
+        return x.n_ == y.n_ && x.time_ == y.time_;
     case rule::M:
-        return x.m_ == y.m_ && x.n_ == y.n_ && x.wd_ == y.wd_;
+        return x.m_ == y.m_ && x.n_ == y.n_ && x.wd_ == y.wd_ && x.time_ == y.time_;
     default:
         return true;
     }
