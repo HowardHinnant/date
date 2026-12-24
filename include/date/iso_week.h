@@ -1487,16 +1487,16 @@ CONSTCD14
 inline
 year_weeknum_weekday::operator sys_days() const NOEXCEPT
 {
-    return sys_days(date::year{static_cast<int>(y_)-1}/date::dec/date::thu[date::last])
-         + (date::mon - date::thu) + weeks{static_cast<unsigned>(wn_)-1} + (wd_ - mon);
+    return sys_days(date::year{static_cast<int>(y_)}/date::jan/date::thu[1])
+         - (date::thu - date::mon) + weeks{static_cast<unsigned>(wn_)-1} + (wd_ - mon);
 }
 
 CONSTCD14
 inline
 year_weeknum_weekday::operator local_days() const NOEXCEPT
 {
-    return local_days(date::year{static_cast<int>(y_)-1}/date::dec/date::thu[date::last])
-         + (date::mon - date::thu) + weeks{static_cast<unsigned>(wn_)-1} + (wd_ - mon);
+    return local_days(date::year{static_cast<int>(y_)}/date::jan/date::thu[1])
+         - (date::thu - date::mon) + weeks{static_cast<unsigned>(wn_)-1} + (wd_ - mon);
 }
 
 CONSTCD14
