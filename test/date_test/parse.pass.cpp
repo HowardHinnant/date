@@ -732,6 +732,29 @@ test_p()
     using namespace date;
     using namespace std::chrono;
     using date::sys_time;
+    // A 24-hour time must agree with a separately parsed AM/PM marker.
+    {
+        std::istringstream in{"2016-12-11 01:30 PM"};
+        sys_seconds tp{};
+        in >> parse("%F %R %p", tp);
+        assert(in.fail());
+        assert(tp == sys_seconds{});
+    }
+    {
+        std::istringstream in{"AM 12"};
+        hours h{99};
+        in >> parse("%p %H", h);
+        assert(in.fail());
+        assert(h == hours{99});
+    }
+    {
+        std::istringstream in{"12 PM 00 AM"};
+        hours h{};
+        in >> parse("%H %p", h);
+        assert(!in.fail() && h == hours{12});
+        in >> std::ws >> parse("%H %p", h);
+        assert(!in.fail() && h == hours{0});
+    }
     {
         std::istringstream in{"2016-12-11 11pm"};
         sys_time<hours> tp;
