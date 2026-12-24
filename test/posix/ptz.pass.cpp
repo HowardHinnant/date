@@ -156,4 +156,12 @@ main()
             assert(tzp.get_info(t).first.offset == -4h);
         }
     }
+
+    // Asia/Beirut and Europe/Helsinki differ only in the time of the transitions
+    assert(Posix::time_zone{"EET-2EEST,M3.5.0/0,M10.5.0/0"} !=
+           Posix::time_zone{"EET-2EEST,M3.5.0/3,M10.5.0/4"});
+    assert(Posix::time_zone{"EST5EDT,J60/1,300"} != Posix::time_zone{"EST5EDT,J60,300"});
+    assert(Posix::time_zone{"EST5EDT,J60,300/1"} != Posix::time_zone{"EST5EDT,J60,300"});
+    assert(Posix::time_zone{"EST5EDT,M3.2.0/2,M11.1.0/2:00"} ==
+           Posix::time_zone{"EST5EDT,M3.2.0,M11.1.0"});
 }
