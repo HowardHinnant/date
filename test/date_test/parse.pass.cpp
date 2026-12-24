@@ -3,6 +3,7 @@
 // Copyright (c) 2016 Howard Hinnant
 // Copyright (c) 2026 fhgffy
 // Copyright (c) 2026 wissaaamm
+// Copyright (c) 2026 Mike McClintock
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -26,7 +27,9 @@
 
 #include "date.h"
 #include <cassert>
+#include <chrono>
 #include <sstream>
+#include <string>
 
 void
 test_a()
@@ -1276,6 +1279,79 @@ test_wide_non_ascii()
     }
 }
 
+void
+test_overflow_parse()
+{
+    using namespace date;
+    auto parse_fails = [](const char* fmt, const std::string& in) {
+        std::istringstream is{in};
+        year_month_day ymd{};
+        std::string abbrev;
+        std::chrono::minutes offset{0};
+        from_stream(is, fmt, ymd, &abbrev, &offset);
+        return is.fail();
+    };
+    auto parse_ok = [](const char* fmt, const std::string& in,
+                       year_month_day expected) {
+        std::istringstream is{in};
+        year_month_day ymd{};
+        std::string abbrev;
+        std::chrono::minutes offset{0};
+        from_stream(is, fmt, ymd, &abbrev, &offset);
+        return !is.fail() && ymd == expected && ymd.ok();
+    };
+    // Hostile: overflow / out-of-range fields must set failbit, not UB
+    // or wrap to a valid date (29 cells).
+    assert(parse_fails("%11Y","-2147483648"));
+    assert(parse_fails("%11C","-2147483648"));
+    assert(parse_fails("%11G","-2147483648"));
+    assert(parse_fails("%10Y-%2m-%2d","4294967297-02-15"));
+    assert(parse_fails("%4Y-%10m-%2d","2024-4294967297-15"));
+    assert(parse_fails("%4Y-%2m-%10d","2024-02-4294967311"));
+    assert(parse_fails("%10Y-%2m-%2d","2147483648-02-15"));
+    assert(parse_fails("%99Y-%2m-%2d",std::string(99,'9')+"-02-15"));
+    assert(parse_fails("%5G-W%V-%u","99999-W01-1"));
+    assert(parse_fails("%6G-W%V-%u","-99999-W01-1"));
+    assert(parse_fails("%5G-W%V-%u","65537-W01-1"));
+    assert(parse_fails("%5G-W%V-%u","32768-W01-1"));
+    assert(parse_fails("%6G-W%V-%u","-32768-W01-1"));
+    assert(parse_fails("%11G-W%V-%u","-2147483647-W01-1"));
+    assert(parse_fails("%5G-%Y-%m-%d","99999-2021-01-04"));
+    assert(parse_fails("%8C %y","30000000 21"));
+    assert(parse_fails("%8C %g %V %u","30000000 21 01 1"));
+    assert(parse_fails("%10V %5G %u","2147483647 2021 1"));
+    assert(parse_fails("%10U %5Y %u","2147483647 2021 1"));
+    assert(parse_fails("%10W %5Y %u","2147483647 2021 1"));
+    assert(parse_fails("%10j %5Y","2147483647 2021"));
+    assert(parse_ok("%G-W%V-%u","2021-W01-1",year{2021}/1/4));
+    assert(parse_ok("%5G-W%V-%u","32767-W01-1",year{32767}/1/2));
+    assert(parse_ok("%6G-W%V-%u","-32767-W01-1",year{-32767}/1/3));
+    assert(parse_ok("%4Y-%2m-%2d","2024-02-29",year{2024}/2/29));
+    assert(parse_ok("%5Y-%2m-%2d","-0044-03-15",year{-44}/3/15));
+    assert(parse_ok("%5Y-%2m-%2d","32767-12-31",year{32767}/12/31));
+    assert(parse_ok("%99Y-%2m-%2d",std::string(95,'0')+"2024-02-29",year{2024}/2/29));
+    assert(parse_ok("%C %y-%m-%d","20 24-02-29",year{2024}/2/29));
+    assert(parse_ok("%4C %y-%m-%d","0327 67-12-31",year{32767}/12/31));
+    assert(parse_ok("%Y-%j","2024-060",year{2024}/2/29));
+    assert(parse_ok("%Y %U %w","2021 01 1",year{2021}/1/4));
+    assert(parse_ok("%Y %W %w","2021 01 1",year{2021}/1/4));
+    assert(parse_fails("%11Y %y","-2147483647 21"));
+    assert(parse_fails("%11G %g","-2147483647 21"));
+    assert(parse_fails("%11Y %y","-2147483549 21"));
+    assert(parse_fails("%10Y %y","2147483647 99"));
+    assert(parse_fails("%10G %g","2147483647 99"));
+    assert(parse_fails("%8C %y","21474836 99"));
+    assert(parse_fails("%8C %g %V %u","21474836 99 01 1"));
+    assert(parse_fails("%9C %y","-21474837 52"));
+    assert(parse_ok("%5Y %y %5G-W%V-%u","99999 99 2021-W01-1",year{2021}/1/4));
+    assert(parse_ok("%9C %y %5G-W%V-%u","-21474837 21 2021-W01-1",year{2021}/1/4));
+    assert(parse_ok("%8C %y %5G-W%V-%u","21474836 47 2021-W01-1",year{2021}/1/4));
+    assert(parse_ok("%5Y %y-%m-%d","2024 24-02-29",year{2024}/2/29));
+    assert(parse_ok("%5Y %y-%m-%d","-0044 44-03-15",year{-44}/3/15));
+    assert(parse_ok("%5G %g-W%V-%u","2021 21-W01-1",year{2021}/1/4));
+}
+
+
 int
 main()
 {
@@ -1311,4 +1387,5 @@ main()
     test_n();
     test_t();
     test_wide_non_ascii();
+    test_overflow_parse();
 }
