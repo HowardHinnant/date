@@ -8031,6 +8031,8 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         goto broken;
                 }
             }
+            else if (p != not_a_ampm && 0 <= H && H < 24 && H/12 != p)
+                goto broken;
             if (H != not_a_hour)
             {
                 fds.has_tod = true;
