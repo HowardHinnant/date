@@ -313,8 +313,14 @@ void test_constexpr()
   CONSTCD11 auto d = get_units<char>(std::ratio<86400>{});
   (void)min, (void)h, (void)d;
 
+#if __cplusplus >= 201402
   CONSTCD14 auto integer = get_units<char>(std::ratio<123>{});
   CONSTCD14 auto ratio = get_units<char>(std::ratio<123, 3>{});
+#else
+  // date.h builds these units at run time (as std::string) before C++14
+  auto integer = get_units<char>(std::ratio<123>{});
+  auto ratio = get_units<char>(std::ratio<123, 3>{});
+#endif
   (void)integer, (void)ratio;
 }
 

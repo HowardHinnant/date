@@ -4265,11 +4265,13 @@ class string_literal
 {
     CharT p_[N];
 
+public:
+    // public because MSVC rejects the friend operator+ calling it in a
+    // constant expression (C2248)
     CONSTCD11 string_literal() NOEXCEPT
       : p_{}
     {}
 
-public:
     using const_iterator = const CharT*;
 
     string_literal(string_literal const&) = default;
