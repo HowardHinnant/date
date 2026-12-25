@@ -488,9 +488,9 @@ time_zone::get_info(chr::sys_time<Duration> st) const
     if (start_rule_.ok())
     {
         auto y = year_month_day{floor<days>(st)}.year();
-        if (st >= get_next_start(y))
+        if (st >= get_next_start(y) || st >= get_next_end(y))
             ++y;
-        else if (st < get_prev_end(y))
+        else if (st < get_prev_end(y) || st < get_prev_start(y))
             --y;
         auto start = get_start(y);
         auto end   = get_end(y);

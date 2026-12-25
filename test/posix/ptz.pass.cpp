@@ -164,4 +164,22 @@ main()
     assert(Posix::time_zone{"EST5EDT,J60,300/1"} != Posix::time_zone{"EST5EDT,J60,300"});
     assert(Posix::time_zone{"EST5EDT,M3.2.0/2,M11.1.0/2:00"} ==
            Posix::time_zone{"EST5EDT,M3.2.0,M11.1.0"});
+
+    // Southern hemisphere DST ends at 2026-12-31 19:00 UTC, in the UTC year before
+    tzp = Posix::time_zone{"XXX-6YYY,J154,0"};
+    auto info = tzp.get_info(sys_days{2026_y/12/31} + 23h);
+    assert(info.offset == 6h);
+    assert(info.save == 0min);
+    assert(info.abbrev == "XXX");
+    assert(info.begin == sys_days{2026_y/12/31} + 19h);
+    assert(info.end == sys_days{2027_y/6/2} + 20h);
+
+    // Southern hemisphere DST starts at 2024-01-01 02:00 UTC, in the UTC year after
+    tzp = Posix::time_zone{"XXX3YYY,M12.5.0/23,M3.2.0"};
+    info = tzp.get_info(sys_days{2024_y/1/1} + 1h);
+    assert(info.offset == -3h);
+    assert(info.save == 0min);
+    assert(info.abbrev == "XXX");
+    assert(info.begin == sys_days{2023_y/3/12} + 4h);
+    assert(info.end == sys_days{2024_y/1/1} + 2h);
 }
