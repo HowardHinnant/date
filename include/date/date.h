@@ -4265,13 +4265,11 @@ class string_literal
 {
     CharT p_[N];
 
-public:
-    // public because MSVC rejects the friend operator+ calling it in a
-    // constant expression (C2248)
     CONSTCD11 string_literal() NOEXCEPT
       : p_{}
     {}
 
+public:
     using const_iterator = const CharT*;
 
     string_literal(string_literal const&) = default;
@@ -4377,7 +4375,7 @@ operator+(const string_literal<CharT1, N1>& x, const string_literal<CharT2, N2>&
 {
     using CT = typename std::conditional<sizeof(CharT2) <= sizeof(CharT1), CharT1, CharT2>::type;
 
-    string_literal<CT, N1 + N2 - 1> r;
+    string_literal<CT, N1 + N2 - 1> r{};
     std::size_t i = 0;
     for (; i < N1-1; ++i)
        r.p_[i] = CT(x.p_[i]);
