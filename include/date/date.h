@@ -7115,6 +7115,13 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
 #endif
                     {
                         int td = not_a_day;
+                        // %e is space-padded when formatted, so accept
+                        // (and consume) one leading space when parsing,
+                        // e.g. the " 5" in "2017-03- 5".
+                        if (*fmt == CharT{'e'} &&
+                            Traits::eq(Traits::to_char_type(is.peek()),
+                                       CharT{' '}))
+                            (void)is.get();
                         read(is, ru{td, 1, width == -1 ? 2u : static_cast<unsigned>(width)});
                         checked_set(d, td, not_a_day, is);
                     }
