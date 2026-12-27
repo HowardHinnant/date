@@ -3,6 +3,7 @@
 // Copyright (c) 2016 Howard Hinnant
 // Copyright (c) 2026 fhgffy
 // Copyright (c) 2026 wissaaamm
+// Contributor (2026): yuanshane76-lang
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -660,6 +661,40 @@ test_S()
         assert(tp == sys_days{2016_y/12/11} + seconds{15} + milliseconds{1});
     }
     {
+        duration<double> d{1.125};
+        std::istringstream in{date::format("%S", d) + '!'};
+        duration<double> result;
+        in >> date::parse("%S", result);
+        assert(!in.fail());
+        assert(result == d);
+        assert(in.peek() == '!');
+    }
+    {
+        // The formatted seconds have 13 + 6 digits after the decimal point.
+        using ticks = duration<double, std::ratio<1, 8192>>;
+        ticks d{0.125};
+        std::istringstream in{date::format("%S!", d)};
+        ticks result;
+        in >> date::parse("%S!", result);
+        assert(!in.fail());
+        assert(result == d);
+    }
+    {
+        std::istringstream in{"0112"};
+        duration<double> d;
+        in >> date::parse("%S%M", d);
+        assert(!in.fail());
+        assert(d == minutes{12} + seconds{1});
+    }
+    {
+        std::istringstream in{"01.125000"};
+        duration<double> d;
+        in >> date::parse("%2S", d);
+        assert(!in.fail());
+        assert(d == seconds{1});
+        assert(in.peek() == '.');
+    }
+    {
         std::istringstream in{"2016-12-11 60"};
         sys_seconds tp;
         in >> parse("%F %S", tp);
@@ -706,6 +741,25 @@ test_T()
         assert(!in.bad());
         assert(d == hours{15} + minutes{43} + seconds{22} + milliseconds{1});
     }
+    {
+        using time_point = sys_time<duration<double, std::milli>>;
+        time_point tp{duration<double, std::milli>{1125.25}};
+        std::istringstream in{date::format("%FT%TZ", tp)};
+        time_point result;
+        in >> date::parse("%FT%TZ", result);
+        assert(!in.fail());
+        assert(result == tp);
+    }
+#if ONLY_C_LOCALE
+    {
+        duration<double> d{1.125};
+        std::istringstream in{date::format("%X!", d)};
+        duration<double> result;
+        in >> date::parse("%X!", result);
+        assert(!in.fail());
+        assert(result == d);
+    }
+#endif
     {
         std::istringstream in{"2016-12-11 24:43:22"};
         sys_seconds tp;
