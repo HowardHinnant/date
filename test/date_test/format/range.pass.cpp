@@ -1,6 +1,7 @@
 // The MIT License (MIT)
 //
 // Copyright (c) 2016 Howard Hinnant
+// Contributor (2026): yuanshane76-lang
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -48,8 +49,9 @@ main()
     os << date::format("%F %T", sys_days{dec/last/year::max()});
     assert(os.str() == "32767-12-31 00:00:00");
     os.str("");
-    os << date::format("%F %T", sys_days{dec/last/year::max()} + hours{23} + minutes{59} +
-                                                  seconds{59} + microseconds{999999});
+    // Form the time of day first so the full date need not fit in minutes.
+    auto const end_of_day = hours{23} + minutes{59} + seconds{59} + microseconds{999999};
+    os << date::format("%F %T", sys_days{dec/last/year::max()} + end_of_day);
     assert(os.str() == "32767-12-31 23:59:59.999999");
     os.str("");
 
@@ -59,8 +61,7 @@ main()
     os << date::format("%Y-%m-%d %H:%M:%S", sys_days{dec/last/year::max()});
     assert(os.str() == "32767-12-31 00:00:00");
     os.str("");
-    os << date::format("%Y-%m-%d %H:%M:%S", sys_days{dec/last/year::max()} + hours{23} +
-                                        minutes{59} + seconds{59} + microseconds{999999});
+    os << date::format("%Y-%m-%d %H:%M:%S", sys_days{dec/last/year::max()} + end_of_day);
     assert(os.str() == "32767-12-31 23:59:59.999999");
     os.str("");
 
