@@ -139,13 +139,15 @@ main()
     // iso_week::year::min() is ok(), so conversions must round trip for it.
     // Week 1 of year -32768 starts in Gregorian year -32769, which is not
     // representable as a date::year; the conversion must not go through it.
+    // year::min() is only -32768 if minutes has at least 34 bits (not on MSVC).
     {
         constexpr auto ymin = iso_week::year::min();
+        constexpr bool full_range = ymin == iso_week::year{-32768};
         static_assert(ymin.ok(), "");
         constexpr auto first = ymin/1_w/mon;
         static_assert(first.ok(), "");
         constexpr sys_days dfirst = first;
-        static_assert(dfirst == sys_days{days{-12687797}}, "");
+        static_assert(!full_range || dfirst == sys_days{days{-12687797}}, "");
         static_assert(year_weeknum_weekday{dfirst} == first, "");
 
         // Every valid day of year -32768 round trips and is consecutive.
@@ -162,11 +164,11 @@ main()
         // of ISO year -32768 (week 53, Sat and Sun).
         constexpr sys_days d0{days{-12687428}};
         constexpr sys_days d1{days{-12687427}};
-        static_assert(year_weeknum_weekday{d0} == ymin/53_w/sat, "");
-        static_assert(year_weeknum_weekday{d1} == ymin/53_w/sun, "");
-        static_assert(year_weeknum_weekday{d0}.ok(), "");
-        static_assert(year_weeknum_weekday{d1}.ok(), "");
-        static_assert(sys_days{ymin/53_w/sat} == d0, "");
-        static_assert(sys_days{ymin/53_w/sun} == d1, "");
+        static_assert(!full_range || year_weeknum_weekday{d0} == ymin/53_w/sat, "");
+        static_assert(!full_range || year_weeknum_weekday{d1} == ymin/53_w/sun, "");
+        static_assert(!full_range || year_weeknum_weekday{d0}.ok(), "");
+        static_assert(!full_range || year_weeknum_weekday{d1}.ok(), "");
+        static_assert(!full_range || sys_days{ymin/53_w/sat} == d0, "");
+        static_assert(!full_range || sys_days{ymin/53_w/sun} == d1, "");
     }
 }

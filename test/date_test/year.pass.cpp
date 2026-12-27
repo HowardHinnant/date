@@ -113,7 +113,9 @@ main()
         >= as<int64_t>(days::min()), "");
     static_assert(sys_days(year::min()/jan/1)  - sys_days(1970_y/jan/1)
         >= as<int64_t>(hours::min()), "");
-    static_assert(sys_days(year::min()/jan/1)  - sys_days(1970_y/jan/1)
+    // minutes only needs 29 bits; with a 32 bit rep (e.g. MSVC) it can't span the year range
+    static_assert(sizeof(minutes)*CHAR_BIT < 34 ||
+        sys_days(year::min()/jan/1)  - sys_days(1970_y/jan/1)
         >= as<int64_t>(minutes::min()), "");
     static_assert(sys_days(year::min()/jan/1)  - sys_days(1970_y/jan/1)
         >= as<int64_t>(seconds::min()), "");
@@ -127,7 +129,8 @@ main()
         <= as<int64_t>(milliseconds::max()), "");
     static_assert(sys_days(year::max()/dec/31) - sys_days(1970_y/jan/1)
         <= as<int64_t>(seconds::max()), "");
-    static_assert(sys_days(year::max()/dec/31) - sys_days(1970_y/jan/1)
+    static_assert(sizeof(minutes)*CHAR_BIT < 34 ||
+        sys_days(year::max()/dec/31) - sys_days(1970_y/jan/1)
         <= as<int64_t>(minutes::max()), "");
     static_assert(sys_days(year::max()/dec/31) - sys_days(1970_y/jan/1)
         <= as<int64_t>(hours::max()), "");
