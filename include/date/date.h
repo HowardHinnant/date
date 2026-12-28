@@ -6675,37 +6675,37 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, int const 
         case 2:
             return round_i<D>(di + duration<Rep, ratio<1, 100>>{f});
         case 3:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000>>{f});
         case 4:
-            return round_i<D>(di + duration<Rep, ratio<1, 10'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 10000>>{f});
         case 5:
-            return round_i<D>(di + duration<Rep, ratio<1, 100'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 100000>>{f});
         case 6:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000000>>{f});
         case 7:
-            return round_i<D>(di + duration<Rep, ratio<1, 10'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 10000000>>{f});
         case 8:
-            return round_i<D>(di + duration<Rep, ratio<1, 100'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 100000000>>{f});
         case 9:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000000000>>{f});
         case 10:
-            return round_i<D>(di + duration<Rep, ratio<1, 10'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 10000000000>>{f});
         case 11:
-            return round_i<D>(di + duration<Rep, ratio<1, 100'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 100000000000>>{f});
         case 12:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000000000000>>{f});
         case 13:
-            return round_i<D>(di + duration<Rep, ratio<1, 10'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 10000000000000>>{f});
         case 14:
-            return round_i<D>(di + duration<Rep, ratio<1, 100'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 100000000000000>>{f});
         case 15:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000000000000000>>{f});
         case 16:
-            return round_i<D>(di + duration<Rep, ratio<1, 10'000'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 10000000000000000>>{f});
         case 17:
-            return round_i<D>(di + duration<Rep, ratio<1, 100'000'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 100000000000000000>>{f});
         case 18:
-            return round_i<D>(di + duration<Rep, ratio<1, 1'000'000'000'000'000'000>>{f});
+            return round_i<D>(di + duration<Rep, ratio<1, 1000000000000000000>>{f});
         }
     }
     is.setstate(std::ios::failbit);
