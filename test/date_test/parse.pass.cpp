@@ -198,6 +198,15 @@ test_c()
 {
     using namespace date;
     using namespace std::chrono;
+#if ONLY_C_LOCALE
+    {
+        std::istringstream in{"Thu Jan  1 00:00:01.125000 1970"};
+        date::sys_time<duration<double>> tp;
+        in >> date::parse("%c", tp);
+        assert(!in.fail());
+        assert(tp.time_since_epoch() == duration<double>{1.125});
+    }
+#endif
     {
         // correct abbreviation
         std::istringstream in{"Sun Dec 11 14:02:43 2016"};
@@ -853,6 +862,15 @@ test_r()
 {
     using namespace date;
     using namespace std::chrono;
+#if ONLY_C_LOCALE
+    {
+        std::istringstream in{"12:00:01.125000 am"};
+        duration<double> d;
+        in >> date::parse("%r", d);
+        assert(!in.fail());
+        assert(d == duration<double>{1.125});
+    }
+#endif
     {
         std::istringstream in{"2016-12-26 1:36:57 pm"};
         sys_seconds tp;

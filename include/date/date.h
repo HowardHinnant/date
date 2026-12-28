@@ -6945,14 +6945,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         read(is, ru{td, 1, 2});
                         checked_set(d, td, not_a_day, is);
                         ws(is);
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tH;
                         int tM;
                         read(is, ru{tH, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(H, tH, not_a_hour, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
                         ws(is);
                         int tY = not_a_year;
@@ -7382,14 +7380,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         is.setstate(err);
 #else
                         // "%I:%M:%S %p"
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tI = not_a_hour_12_value;
                         int tM = not_a_minute;
                         read(is, ru{tI, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(I, tI, not_a_hour_12_value, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
                         ws(is);
                         auto nm = detail::ampm_names();
