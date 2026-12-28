@@ -8148,7 +8148,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt, year_month&
     using CT = std::chrono::seconds;
     fields<CT> fds{};
     date::from_stream(is, fmt, fds, abbrev, offset);
-    if (!fds.ymd.month().ok())
+    if (!fds.ymd.year().ok() || !fds.ymd.month().ok())
         is.setstate(std::ios::failbit);
     if (!is.fail())
         ym = fds.ymd.year()/fds.ymd.month();
@@ -8164,7 +8164,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt, month_day& 
     using CT = std::chrono::seconds;
     fields<CT> fds{};
     date::from_stream(is, fmt, fds, abbrev, offset);
-    if (!fds.ymd.month().ok() || !fds.ymd.day().ok())
+    if (!(fds.ymd.month()/fds.ymd.day()).ok())
         is.setstate(std::ios::failbit);
     if (!is.fail())
         md = fds.ymd.month()/fds.ymd.day();

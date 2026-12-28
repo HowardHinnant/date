@@ -1348,6 +1348,63 @@ test_wide_non_ascii()
     }
 }
 
+void
+test_year_month()
+{
+    using namespace date;
+    {
+        std::istringstream in{"2017-05"};
+        year_month ym;
+        in >> parse("%Y-%m", ym);
+        assert(!in.fail());
+        assert(ym == 2017_y/may);
+    }
+    {
+        // no year
+        std::istringstream in{"05"};
+        year_month ym{2017_y/may};
+        in >> parse("%m", ym);
+        assert(in.fail());
+        assert(ym == 2017_y/may);
+    }
+    {
+        // year out of range
+        std::istringstream in{"40000-05"};
+        year_month ym{2017_y/may};
+        in >> parse("%5Y-%m", ym);
+        assert(in.fail());
+        assert(ym == 2017_y/may);
+    }
+}
+
+void
+test_month_day()
+{
+    using namespace date;
+    {
+        std::istringstream in{"02-29"};
+        month_day md;
+        in >> parse("%m-%d", md);
+        assert(!in.fail());
+        assert(md == feb/29);
+    }
+    {
+        // no such day in any year
+        std::istringstream in{"02-30"};
+        month_day md{may/4};
+        in >> parse("%m-%d", md);
+        assert(in.fail());
+        assert(md == may/4);
+    }
+    {
+        std::istringstream in{"04-31"};
+        month_day md{may/4};
+        in >> parse("%m-%d", md);
+        assert(in.fail());
+        assert(md == may/4);
+    }
+}
+
 int
 main()
 {
@@ -1383,4 +1440,6 @@ main()
     test_n();
     test_t();
     test_wide_non_ascii();
+    test_year_month();
+    test_month_day();
 }
