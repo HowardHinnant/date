@@ -11,6 +11,7 @@
 // Copyright (c) 2019 Jiangang Zhuang
 // Copyright (c) 2026 fhgffy
 // Copyright (c) 2026 wissaaamm
+// Contributor (2026): yuanshane76-lang
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -3970,6 +3971,8 @@ class decimal_format_seconds
         detail::width<CT::period::num, CT::period::den>::value;
 public:
     static unsigned CONSTDATA width = trial_width < 19 ? trial_width : 6u;
+    static unsigned CONSTDATA fractional_digits =
+        width + (std::chrono::treat_as_floating_point<rep>::value ? 6u : 0u);
     using precision = std::chrono::duration<rep,
                                             std::ratio<1, static_pow10<width>::value>>;
 
@@ -4018,7 +4021,7 @@ public:
         std::chrono::duration<rep> d = s_ + sub_s_;
         if (d < std::chrono::seconds{10})
             os << '0';
-        os.precision(width+6);
+        os.precision(fractional_digits);
         os << std::fixed << d.count();
         return os;
     }
@@ -6580,13 +6583,13 @@ read(std::basic_istream<CharT, Traits>& is, int a0, Args&& ...args)
 //    to the limits set by m and M.  Return that Duration if failbit is not
 //    set, else return Duration{}.
 // m is the minimum number number of decimal digits read
-// M is the maximum number of characters read
+// M is the maximum number of characters read, extended only after a decimal
+//    point for floating-point Durations with no explicit width.
 // Only the digits '0' thru '9' can be parsed, plus exactly 0 or 1 decimal
 //    points as specified by the locale associated with the istream.
-// No more than 18 decimal digits can be read after the decimal point
 // failbit is set if less than m decimal digits are consumed.
-// failbit is set if M is large enough to allow more than 18 fractional
-//    digits to be parsed, and such digits exist in the stream.
+// More than 18 fractional digits set failbit, except when needed to read
+//    the digits formatted for a floating-point Duration.
 // For integral-based Durations, a finer precision than what Duration can hold
 //    may be parsed, and in this case, the finer precision will be rounded into
 //    Duration.  I.e. Duration may have seconds precision, but if milliseconds
@@ -6600,9 +6603,14 @@ read(std::basic_istream<CharT, Traits>& is, int a0, Args&& ...args)
 //    which is already enforced by std::ratio.
 template <class Duration, class CharT, class Traits>
 Duration
-read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned const M)
+read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, int const width = -1)
 {
     using Rep = typename Duration::rep;
+    using dfs = decimal_format_seconds<Duration>;
+    auto const M = width == -1 ? (dfs::width == 0 ? 2u : 3u + dfs::width)
+                               : static_cast<unsigned>(width);
+    auto const limit = width == -1 && std::chrono::treat_as_floating_point<Rep>::value
+                     ? 3u + dfs::fractional_digits : M;
 #if ONLY_C_LOCALE
     typename Traits::int_type const decimal_point = '.';
 #else
@@ -6614,7 +6622,7 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned c
     Rep i(0);
     Rep f(0);
     bool parsing_fraction = false;
-    for (unsigned count = 0; count < M; ++count)
+    for (unsigned count = 0; count < limit; ++count)
     {
         auto const ic = is.peek();
         if (Traits::eq_int_type(ic, Traits::eof()))
@@ -6630,6 +6638,8 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned c
                 break;
             if (!parsing_fraction)
             {
+                if (icount == M)
+                    break;
                 i = Rep(10)*i + Rep(c - '0');
                 ++icount;
             }
@@ -6643,6 +6653,15 @@ read_seconds(std::basic_istream<CharT, Traits>& is, unsigned const m, unsigned c
     }
     if (icount + fcount >= m)
     {
+        // Scale extra floating-point digits without forming a ratio finer than atto.
+        if (limit > M && fcount <= dfs::fractional_digits)
+        {
+            while (fcount > 18)
+            {
+                f = f / Rep(10);
+                --fcount;
+            }
+        }
         std::chrono::duration<Rep> const di{i};
         switch (fcount)
         {
@@ -6926,14 +6945,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         read(is, ru{td, 1, 2});
                         checked_set(d, td, not_a_day, is);
                         ws(is);
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tH;
                         int tM;
                         read(is, ru{tH, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(H, tH, not_a_hour, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
                         ws(is);
                         int tY = not_a_year;
@@ -7006,14 +7023,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         is.setstate(err);
 #else
                         // "%T"
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tH = not_a_hour;
                         int tM = not_a_minute;
                         read(is, ru{tH, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(H, tH, not_a_hour, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
 #endif
                     }
@@ -7365,14 +7380,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         is.setstate(err);
 #else
                         // "%I:%M:%S %p"
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tI = not_a_hour_12_value;
                         int tM = not_a_minute;
                         read(is, ru{tI, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(I, tI, not_a_hour_12_value, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
                         ws(is);
                         auto nm = detail::ampm_names();
@@ -7419,10 +7432,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                    if (modified != CharT{'E'})
 #endif
                     {
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
-                        checked_set(s, detail::read_seconds<Duration>(is, 1,
-                                          width == -1 ? w : static_cast<unsigned>(width)),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1, width),
                                     not_a_second, is);
                     }
 #if !ONLY_C_LOCALE
@@ -7450,14 +7460,12 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                 {
                     if (modified == CharT{})
                     {
-                        using dfs = detail::decimal_format_seconds<Duration>;
-                        CONSTDATA auto w = Duration::period::den == 1 ? 2 : 3 + dfs::width;
                         int tH = not_a_hour;
                         int tM = not_a_minute;
                         read(is, ru{tH, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
                         checked_set(H, tH, not_a_hour, is);
                         checked_set(M, tM, not_a_minute, is);
-                        checked_set(s, detail::read_seconds<Duration>(is, 1, w),
+                        checked_set(s, detail::read_seconds<Duration>(is, 1),
                                     not_a_second, is);
                     }
                     else
