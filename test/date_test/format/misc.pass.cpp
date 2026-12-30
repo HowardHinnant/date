@@ -73,7 +73,7 @@ main()
 
         std::istringstream in{date::format("%T", d)};
         duration<double> result;
-        in >> parse("%T", result);
+        in >> date::parse("%T", result);
         assert(!in.fail());
         assert(result == std::chrono::seconds{10});
     }
