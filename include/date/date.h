@@ -8148,10 +8148,11 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt, year_month&
     using CT = std::chrono::seconds;
     fields<CT> fds{};
     date::from_stream(is, fmt, fds, abbrev, offset);
-    if (!fds.ymd.month().ok())
+    auto trial_ym = fds.ymd.year()/fds.ymd.month();
+    if (!trial_ym.ok())
         is.setstate(std::ios::failbit);
     if (!is.fail())
-        ym = fds.ymd.year()/fds.ymd.month();
+        ym = trial_ym;
     return is;
 }
 
@@ -8164,10 +8165,11 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt, month_day& 
     using CT = std::chrono::seconds;
     fields<CT> fds{};
     date::from_stream(is, fmt, fds, abbrev, offset);
-    if (!fds.ymd.month().ok() || !fds.ymd.day().ok())
+    auto trial_md = fds.ymd.month()/fds.ymd.day();
+    if (!trial_md.ok())
         is.setstate(std::ios::failbit);
     if (!is.fail())
-        md = fds.ymd.month()/fds.ymd.day();
+        md = trial_md;
     return is;
 }
 
