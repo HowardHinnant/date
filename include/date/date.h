@@ -1,5 +1,5 @@
-#ifndef DATE_H
-#define DATE_H
+#ifndef HOWARD_HINNANT_DATE_H
+#define HOWARD_HINNANT_DATE_H
 
 // The MIT License (MIT)
 //
@@ -12,6 +12,7 @@
 // Copyright (c) 2026 fhgffy
 // Copyright (c) 2026 wissaaamm
 // Contributor (2026): yuanshane76-lang
+// Contributor (2026): wudi341
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -8530,4 +8531,4 @@ operator<<(std::basic_ostream<CharT, Traits>& os,
 # pragma GCC diagnostic pop
 #endif
 
-#endif  // DATE_H
+#endif  // HOWARD_HINNANT_DATE_H
