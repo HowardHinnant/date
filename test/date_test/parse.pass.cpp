@@ -1291,6 +1291,25 @@ test_t()
         in >> parse(L"%t%D", d1);
         assert(in.fail());
     }
+    // %t matches 0 white space characters at the end of the input
+    for (auto fmt : {"%D%t", "%D%t%t", "%D%t ", "%D %t"})
+    {
+        for (auto s : {"05/04/17", "05/04/17 "})
+        {
+            istringstream in{s};
+            year_month_day d1;
+            in >> parse(fmt, d1);
+            assert(!in.fail());
+            assert(d1 == may/4/2017);
+        }
+    }
+    for (auto fmt : {"%D%tx", "%D%t%n", "%D%t%d"})
+    {
+        istringstream in{"05/04/17"};
+        year_month_day d1;
+        in >> parse(fmt, d1);
+        assert(in.fail());
+    }
 }
 
 void
