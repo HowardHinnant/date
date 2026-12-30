@@ -51,7 +51,9 @@
 #include "date.h"
 
 #include <cassert>
+#include <iomanip>
 #include <sstream>
+#include <string>
 #include <type_traits>
 
 using fortnights = std::chrono::duration<date::weeks::rep,
@@ -137,5 +139,41 @@ main()
         ostringstream out;
         out << dfs;
         assert(out.str() == "03.6288");
+    }
+    {
+        using D = decimal_format_seconds<duration<double>>;
+        static_assert(D::width == 0, "");
+        static_assert(D::fractional_digits == 6, "");
+        const struct {double s; const char* str;} tests[] =
+        {
+            {0., "00.000000"},
+            {5.25, "05.250000"},
+            {9.999999, "09.999999"},
+            {9.9999999, "10.000000"},  // rounds up to 10
+            {10., "10.000000"},
+            {42.5, "42.500000"}
+        };
+        for (auto const& t : tests)
+        {
+            ostringstream out;
+            out << D{duration<double>{t.s}};
+            assert(out.str() == t.str);
+            wostringstream wout;
+            wout << D{duration<double>{t.s}};
+            assert(wout.str() == wstring(t.str, t.str + 9));
+        }
+        // The format of the stream is not used, and it is restored.
+        ostringstream out;
+        out << left << showpos << setfill('*') << setprecision(2);
+        out << D{duration<double>{5.25}} << ' ' << setw(8) << 1.125;
+        assert(out.str() == "05.250000 +1.1****");
+    }
+    {
+        using D = decimal_format_seconds<duration<double, milli>>;
+        static_assert(D::fractional_digits == 9, "");
+        ostringstream out;
+        out << D{duration<double, milli>{1500}} << ' '
+            << D{duration<double, milli>{9999.9999999}};
+        assert(out.str() == "01.500000000 10.000000000");
     }
 }

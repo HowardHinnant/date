@@ -22,6 +22,7 @@
 
 #include "date.h"
 #include <cassert>
+#include <chrono>
 #include <sstream>
 
 template <class T>
@@ -58,5 +59,29 @@ main()
         year_month_day ymd;
         in >> parse("%0Y-%m-%d", ymd);
         assert(in.fail());
+    }
+
+    // Fractional seconds just below 10 are rounded up to two digits, not three.
+    {
+        using std::chrono::duration;
+        duration<double> d{9.9999999};
+        assert(date::format("%S", d) == "10.000000");
+        assert(date::format("%T", d) == "00:00:10.000000");
+        assert(date::format("%T", -d) == "-00:00:10.000000");
+        assert(date::format("%F %T", sys_time<duration<double>>{d}) ==
+               "1970-01-01 00:00:10.000000");
+
+        std::istringstream in{date::format("%T", d)};
+        duration<double> result;
+        in >> parse("%T", result);
+        assert(!in.fail());
+        assert(result == std::chrono::seconds{10});
+    }
+
+    // Splitting this into fields leaves a tiny negative number of seconds.
+    {
+        std::ostringstream out;
+        out << make_time(std::chrono::duration<double, std::ratio<3600>>{61./60});
+        assert(out.str() == "01:01:00.000000");
     }
 }
