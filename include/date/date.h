@@ -7847,7 +7847,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                     }
                     else
                     {
-                        C = (Y >= 0 ? Y : Y-100) / 100;
+                        C = (Y >= 0 ? Y : Y-99) / 100;
                     }
                 }
                 int tY;
@@ -7875,7 +7875,7 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                     }
                     else
                     {
-                        C = (G >= 0 ? G : G-100) / 100;
+                        C = (G >= 0 ? G : G-99) / 100;
                     }
                 }
                 int tG;
