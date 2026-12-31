@@ -7304,16 +7304,16 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                     {
                         // %n matches a single white space character
                         // %t matches 0 or 1 white space characters
-                        auto ic = is.peek();
+                        // peek() would set failbit if eofbit is already set
+                        auto ic = is.good() ? is.peek() : Traits::eof();
                         if (Traits::eq_int_type(ic, Traits::eof()))
                         {
                             ios::iostate err = ios::eofbit;
                             if (*fmt == 'n')
                                 err |= ios::failbit;
                             is.setstate(err);
-                            break;
                         }
-                        if (isspace(Traits::to_char_type(ic), is.getloc()))
+                        else if (isspace(Traits::to_char_type(ic), is.getloc()))
                         {
                             (void)is.get();
                         }
