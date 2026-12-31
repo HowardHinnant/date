@@ -51,6 +51,14 @@ main()
     // Positive values are unchanged.
     assert(format("%T %R", -d) == "01:02:03 01:02");
 
+    // %j prints the number of days of a duration.
+    auto dd = -(date::days{3} + hours{4});
+    assert(format("%j", dd) == "-003");
+    assert(format("%j %T", dd) == "-003 76:00:00");
+    assert(format("%T %j", dd) == "-76:00:00 003");
+    assert(format("%j", -date::days{123}) == "-123");
+    assert(format("%j", -dd) == "003");
+
 #if ONLY_C_LOCALE
     assert(format("%X", d) == "-01:02:03");
     assert(format("%r", d) == "-01:02:03 AM");

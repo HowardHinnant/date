@@ -5477,7 +5477,12 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                         }
                         else
                         {
-                            doy = duration_cast<days>(fds.tod.to_duration());
+                            if (insert_negative)
+                            {
+                                os << '-';
+                                insert_negative = false;
+                            }
+                            doy = duration_cast<days>(fds.tod.hours());
                         }
                         save_ostream<CharT, Traits> _(os);
                         os.fill('0');
