@@ -64,6 +64,16 @@ cd build
 cmake -DENABLE_DATE_TESTING=ON -DBUILD_TZ_LIB=ON ../
 cmake --build . --target testit # Consider '-- -j4' for multithreading
 ```
+
+On supported non-Windows systems, run the following from the project root to build `date-tz` with the system timezone database.
+
+```bash
+cmake -S . -B build-tz -DBUILD_TZ_LIB=ON -DUSE_SYSTEM_TZ_DB=ON
+cmake --build build-tz --target date-tz
+```
+
+The CMake option is `USE_SYSTEM_TZ_DB`.  With `MANUAL_TZ_DB` left off (the default), targets that link to `date-tz` inherit the public compile definition `USE_OS_TZDB=1`.
+
 ## Projects using this library
 
 * www.safe.com
