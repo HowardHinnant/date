@@ -4020,10 +4020,15 @@ public:
     {
         date::detail::save_ostream<CharT, Traits> _(os);
         std::chrono::duration<rep> d = s_ + sub_s_;
-        if (d < std::chrono::seconds{10})
-            os << '0';
+        // Splitting a fractional number of hours can leave a tiny negative rest.
+        if (d < d.zero())
+            d = d.zero();
+        // Pad with width since d may be rounded up to 10 when it is formatted.
+        os.fill('0');
+        os.flags(std::ios::dec | std::ios::right | std::ios::fixed);
         os.precision(fractional_digits);
-        os << std::fixed << d.count();
+        os.width(3 + fractional_digits);
+        os << d.count();
         return os;
     }
 
