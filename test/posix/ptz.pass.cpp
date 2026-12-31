@@ -182,4 +182,18 @@ main()
     assert(info.abbrev == "XXX");
     assert(info.begin == sys_days{2023_y/3/12} + 4h);
     assert(info.end == sys_days{2024_y/1/1} + 2h);
+
+    // DST starts at 2025-12-31 23:00 local time, by the rule for 2026
+    tzp = Posix::time_zone{"XXX3YYY,0/-1,J180"};
+    auto linfo = tzp.get_info(local_days{2025_y/12/31} + 23h + 30min);
+    assert(linfo.result == local_info::nonexistent);
+    assert(is_equal(linfo.first, tzp.get_info(sys_days{2026_y/1/1} + 1h)));
+    assert(is_equal(linfo.second, tzp.get_info(sys_days{2026_y/1/1} + 2h)));
+
+    // DST ends at 2026-01-01 01:00 local time, by the rule for 2025
+    tzp = Posix::time_zone{"XXX-3YYY,J100,J365/25"};
+    linfo = tzp.get_info(local_days{2026_y/1/1} + 30min);
+    assert(linfo.result == local_info::ambiguous);
+    assert(is_equal(linfo.first, tzp.get_info(sys_days{2025_y/12/31} + 20h)));
+    assert(is_equal(linfo.second, tzp.get_info(sys_days{2025_y/12/31} + 21h)));
 }

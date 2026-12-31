@@ -571,10 +571,19 @@ time_zone::get_info(chr::local_time<Duration> tp) const
     if (start_rule_.ok())
     {
         auto y = year_month_day{floor<days>(tp)}.year();
-        auto start = get_start(y);
-        auto end   = get_end(y);
         auto utcs = sys_seconds{floor<seconds>(tp - offset_).time_since_epoch()};
         auto utcd = sys_seconds{floor<seconds>(tp - (offset_ + save_)).time_since_epoch()};
+        // A transition of a neighbouring year can fall in the local year y
+        auto is_near = [&](sys_seconds t) {return (utcs < t) != (utcd < t);};
+        if (!is_near(get_start(y)) && !is_near(get_end(y)))
+        {
+            if (is_near(get_next_start(y)) || is_near(get_next_end(y)))
+                ++y;
+            else if (is_near(get_prev_start(y)) || is_near(get_prev_end(y)))
+                --y;
+        }
+        auto start = get_start(y);
+        auto end   = get_end(y);
         auto northern = start <= end;
         // RFC 9636 3.3.1: all-year DST ends at the instant that it starts again
         if ((utcs < start) != (utcd < start) && start != get_prev_end(y))
