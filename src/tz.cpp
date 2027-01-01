@@ -1009,10 +1009,8 @@ detail::MonthDayTime::compare(date::year y, const MonthDayTime& x, date::year yx
 {
     if (zone_ != x.zone_)
     {
-        auto dp0 = to_sys_days(y);
-        auto dp1 = x.to_sys_days(yx);
-        if (std::abs((dp0-dp1).count()) > 1)
-            return dp0 < dp1 ? -1 : 1;
+        // Rule times can exceed 24:00, so even dates two days apart can
+        // denote the same instant after applying the offset.
         if (zone_ == tz::local)
         {
             auto tp0 = to_time_point(y) - prev_save;
