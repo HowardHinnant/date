@@ -7394,6 +7394,8 @@ from_stream(std::basic_istream<CharT, Traits>& is, const CharT* fmt,
                         int tI = not_a_hour_12_value;
                         int tM = not_a_minute;
                         read(is, ru{tI, 1, 2}, CharT{':'}, ru{tM, 1, 2}, CharT{':'});
+                        if (!(1 <= tI && tI <= 12))
+                            is.setstate(ios::failbit);
                         checked_set(I, tI, not_a_hour_12_value, is);
                         checked_set(M, tM, not_a_minute, is);
                         checked_set(s, detail::read_seconds<Duration>(is, 1),
