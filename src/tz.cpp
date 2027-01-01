@@ -1233,6 +1233,8 @@ detail::operator>>(std::istream& is, MonthDayTime& x)
                         x.zone_ = tz::standard;
                         break;
                     case 'u':
+                    case 'g':
+                    case 'z':
                         x.zone_ = tz::utc;
                         break;
                     }
