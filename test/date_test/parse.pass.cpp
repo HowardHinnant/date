@@ -870,6 +870,28 @@ test_r()
         assert(!in.fail());
         assert(d == duration<double>{1.125});
     }
+    {
+        // %r reads a 12-hour clock hour, which must be in [1, 12]
+        std::istringstream in{"00:02:03 PM"};
+        seconds d{};
+        in >> date::parse("%r", d);
+        assert(in.fail());
+        assert(d == seconds{0});
+    }
+    {
+        std::istringstream in{"2016-12-26 00:36:57 pm 15"};
+        sys_seconds tp{};
+        in >> date::parse("%F %r %H", tp);
+        assert(in.fail());
+        assert(tp == sys_seconds{});
+    }
+    {
+        std::istringstream in{"13:36:57 pm"};
+        seconds d{};
+        in >> date::parse("%r", d);
+        assert(in.fail());
+        assert(d == seconds{0});
+    }
 #endif
     {
         std::istringstream in{"2016-12-26 1:36:57 pm"};
