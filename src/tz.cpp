@@ -2009,26 +2009,19 @@ maybe_reverse_bytes(T& t)
                                                   endian::native == endian::little>{});
 }
 
+// The default name is for Android, which keeps all zones in one file.
 static
 void
-load_header(std::istream& inf)
+load_header(std::istream& inf, const std::string& name = "tzdata")
 {
     // Read TZif
     auto t = inf.get();
     auto z = inf.get();
     auto i = inf.get();
     auto f = inf.get();
-#ifndef NDEBUG
-    assert(t == 'T');
-    assert(z == 'Z');
-    assert(i == 'i');
-    assert(f == 'f');
-#else
-    (void)t;
-    (void)z;
-    (void)i;
-    (void)f;
-#endif
+    if (t != 'T' || z != 'Z' || i != 'i' || f != 'f')
+        throw std::runtime_error("Invalid zoneinfo file " + name +
+                                 ": header does not start with TZif");
 }
 
 static
@@ -2068,6 +2061,78 @@ load_counts(std::istream& inf,
     maybe_reverse_bytes(tzh_typecnt);
     inf.read(reinterpret_cast<char*>(&tzh_charcnt), 4);
     maybe_reverse_bytes(tzh_charcnt);
+}
+
+static
+std::streamoff
+bytes_left(std::istream& inf)
+{
+    auto pos = inf.tellg();
+    inf.seekg(0, std::ios::end);
+    auto end = inf.tellg();
+    inf.seekg(pos);
+    return end - pos;
+}
+
+struct tzif_header
+{
+    unsigned char version;
+    std::int32_t  ttisgmtcnt;
+    std::int32_t  ttisstdcnt;
+    std::int32_t  leapcnt;
+    std::int32_t  timecnt;
+    std::int32_t  typecnt;
+    std::int32_t  charcnt;
+
+    // Size of the data block following the header. 64 bits can't overflow here.
+    template <class TimeType>
+    std::int64_t
+    data_size() const
+    {
+        const std::int64_t time_size = sizeof(TimeType);
+        return (time_size + 1)*timecnt + std::int64_t{6}*typecnt + charcnt +
+               (time_size + 4)*leapcnt + ttisstdcnt + ttisgmtcnt;
+    }
+};
+
+// Read a header and check that the data block it describes is in the file, so that the
+// counts can be used to allocate, read and skip.
+template <class TimeType>
+static
+tzif_header
+load_tzif_header(std::istream& inf, const std::string& name)
+{
+    const std::streamoff header_size = 44;
+    if (bytes_left(inf) < header_size)
+        throw std::runtime_error("Invalid zoneinfo file " + name + ": truncated header");
+    tzif_header h;
+    load_header(inf, name);
+    h.version = load_version(inf);
+    skip_reserve(inf);
+    load_counts(inf, h.ttisgmtcnt, h.ttisstdcnt, h.leapcnt,
+                     h.timecnt,    h.typecnt,    h.charcnt);
+    if (h.ttisgmtcnt < 0 || h.ttisstdcnt < 0 || h.leapcnt < 0 ||
+        h.timecnt    < 0 || h.typecnt    < 0 || h.charcnt < 0)
+        throw std::runtime_error("Invalid zoneinfo file " + name +
+                                 ": negative count in header");
+    if (h.data_size<TimeType>() > bytes_left(inf))
+        throw std::runtime_error("Invalid zoneinfo file " + name + ": truncated data");
+    return h;
+}
+
+// Skip the 32 bit data block of a version 2+ file and read the header after it.
+static
+tzif_header
+load_second_tzif_header(std::istream& inf, const tzif_header& first,
+                        const std::string& name)
+{
+    // Not ignore(), which can set eofbit when the block ends the file.
+    inf.seekg(static_cast<std::streamoff>(first.data_size<std::int32_t>()), std::ios::cur);
+    auto h = load_tzif_header<std::int64_t>(inf, name);
+    if (h.version != first.version)
+        throw std::runtime_error("Invalid zoneinfo file " + name +
+                                 ": headers have different versions");
+    return h;
 }
 
 template <class TimeType>
@@ -2163,46 +2228,24 @@ load_leaps(std::istream& inf, std::int32_t tzh_leapcnt)
 template <class TimeType>
 static
 std::vector<leap_second>
-load_leap_data(std::istream& inf,
-               std::int32_t tzh_leapcnt, std::int32_t tzh_timecnt,
-               std::int32_t tzh_typecnt, std::int32_t tzh_charcnt)
+load_leap_data(std::istream& inf, const tzif_header& h)
 {
-    inf.ignore(tzh_timecnt*static_cast<std::int32_t>(sizeof(TimeType)) + tzh_timecnt +
-               tzh_typecnt*6 + tzh_charcnt);
-    return load_leaps<TimeType>(inf, tzh_leapcnt);
+    const std::streamsize time_size = sizeof(TimeType);
+    inf.ignore((time_size + 1)*h.timecnt + std::streamsize{6}*h.typecnt + h.charcnt);
+    return load_leaps<TimeType>(inf, h.leapcnt);
 }
 
 static
 std::vector<leap_second>
-load_just_leaps(std::istream& inf)
+load_just_leaps(std::istream& inf, const std::string& name)
 {
     // Read tzh_leapcnt pairs
-    using namespace std::chrono;
-    load_header(inf);
-    auto v = load_version(inf);
-    std::int32_t tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                 tzh_timecnt,    tzh_typecnt,    tzh_charcnt;
-    skip_reserve(inf);
-    load_counts(inf, tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                     tzh_timecnt,    tzh_typecnt,    tzh_charcnt);
-    if (v == 0)
-        return load_leap_data<int32_t>(inf, tzh_leapcnt, tzh_timecnt, tzh_typecnt,
-                                       tzh_charcnt);
-#if !defined(NDEBUG)
-    inf.ignore((4+1)*tzh_timecnt + 6*tzh_typecnt + tzh_charcnt + 8*tzh_leapcnt +
-               tzh_ttisstdcnt + tzh_ttisgmtcnt);
-    load_header(inf);
-    auto v2 = load_version(inf);
-    assert(v == v2);
-    skip_reserve(inf);
-#else  // defined(NDEBUG)
-    inf.ignore((4+1)*tzh_timecnt + 6*tzh_typecnt + tzh_charcnt + 8*tzh_leapcnt +
-               tzh_ttisstdcnt + tzh_ttisgmtcnt + (4+1+15));
-#endif  // defined(NDEBUG)
-    load_counts(inf, tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                     tzh_timecnt,    tzh_typecnt,    tzh_charcnt);
-    return load_leap_data<int64_t>(inf, tzh_leapcnt, tzh_timecnt, tzh_typecnt,
-                                   tzh_charcnt);
+    inf.exceptions(std::ios::failbit | std::ios::badbit);
+    auto h = load_tzif_header<std::int32_t>(inf, name);
+    if (h.version == 0)
+        return load_leap_data<std::int32_t>(inf, h);
+    h = load_second_tzif_header(inf, h, name);
+    return load_leap_data<std::int64_t>(inf, h);
 }
 
 #endif  // !MISSING_LEAP_SECONDS
@@ -2289,33 +2332,15 @@ time_zone::init_impl()
     if (!inf.is_open())
         throw std::runtime_error{"Unable to open " + name};
     inf.exceptions(std::ios::failbit | std::ios::badbit);
-    load_header(inf);
-    auto v = load_version(inf);
-    std::int32_t tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                 tzh_timecnt,    tzh_typecnt,    tzh_charcnt;
-    skip_reserve(inf);
-    load_counts(inf, tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                     tzh_timecnt,    tzh_typecnt,    tzh_charcnt);
-    if (v == 0)
+    auto h = load_tzif_header<std::int32_t>(inf, name_);
+    if (h.version == 0)
     {
-        load_data<int32_t>(inf, tzh_leapcnt, tzh_timecnt, tzh_typecnt, tzh_charcnt);
+        load_data<std::int32_t>(inf, h.leapcnt, h.timecnt, h.typecnt, h.charcnt);
     }
     else
     {
-#if !defined(NDEBUG)
-        inf.ignore((4+1)*tzh_timecnt + 6*tzh_typecnt + tzh_charcnt + 8*tzh_leapcnt +
-                   tzh_ttisstdcnt + tzh_ttisgmtcnt);
-        load_header(inf);
-        auto v2 = load_version(inf);
-        assert(v == v2);
-        skip_reserve(inf);
-#else  // defined(NDEBUG)
-        inf.ignore((4+1)*tzh_timecnt + 6*tzh_typecnt + tzh_charcnt + 8*tzh_leapcnt +
-                   tzh_ttisstdcnt + tzh_ttisgmtcnt + (4+1+15));
-#endif  // defined(NDEBUG)
-        load_counts(inf, tzh_ttisgmtcnt, tzh_ttisstdcnt, tzh_leapcnt,
-                         tzh_timecnt,    tzh_typecnt,    tzh_charcnt);
-        load_data<int64_t>(inf, tzh_leapcnt, tzh_timecnt, tzh_typecnt, tzh_charcnt);
+        h = load_second_tzif_header(inf, h, name_);
+        load_data<std::int64_t>(inf, h.leapcnt, h.timecnt, h.typecnt, h.charcnt);
         posix_tz_ = load_footer(inf);
         if (!posix_tz_.empty())
         {
@@ -2330,7 +2355,7 @@ time_zone::init_impl()
         }
     }
 #if !MISSING_LEAP_SECONDS
-    if (tzh_leapcnt > 0)
+    if (h.leapcnt > 0)
     {
         auto& leap_seconds = get_tzdb_list().front().leap_seconds;
         auto itr = leap_seconds.begin();
@@ -3076,14 +3101,14 @@ find_read_and_leap_seconds()
                      std::ios_base::binary);
     if (in)
     {
-        return load_just_leaps(in);
+        return load_just_leaps(in, "right/UTC");
     }
     in.clear();
     in.open(get_tz_dir() + std::string(1, folder_delimiter) + "UTC",
                      std::ios_base::binary);
     if (in)
     {
-        return load_just_leaps(in);
+        return load_just_leaps(in, "UTC");
     }
 #endif
     return {};
