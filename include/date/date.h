@@ -5128,7 +5128,7 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     const CharT f[] = {'%', *fmt};
                     facet.put(os, os, os.fill(), &tm, std::begin(f), std::end(f));
 #else  // ONLY_C_LOCALE
-                    os << weekday_names().first[tm.tm_wday+7*(*fmt == 'a')];
+                    os << weekday_names().first[tm.tm_wday+7*(*fmt == 'a')].c_str();
 #endif  // ONLY_C_LOCALE
                 }
                 else
@@ -5155,7 +5155,7 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     const CharT f[] = {'%', *fmt};
                     facet.put(os, os, os.fill(), &tm, std::begin(f), std::end(f));
 #else  // ONLY_C_LOCALE
-                    os << month_names().first[tm.tm_mon+12*(*fmt != 'B')];
+                    os << month_names().first[tm.tm_mon+12*(*fmt != 'B')].c_str();
 #endif  // ONLY_C_LOCALE
                 }
                 else
@@ -5219,9 +5219,9 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                         auto wd = static_cast<int>(extract_weekday(os, fds));
                         if (os.fail())
                             return os;
-                        os << weekday_names().first[static_cast<unsigned>(wd)+7]
+                        os << weekday_names().first[static_cast<unsigned>(wd)+7].c_str()
                            << ' ';
-                        os << month_names().first[extract_month(os, fds)-1+12] << ' ';
+                        os << month_names().first[extract_month(os, fds)-1+12].c_str() << ' ';
                         auto d = static_cast<int>(static_cast<unsigned>(fds.ymd.day()));
                         if (d < 10)
                             os << ' ';
@@ -5608,9 +5608,9 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     facet.put(os, os, os.fill(), &tm, std::begin(f), std::end(f));
 #else
                     if (date::is_am(fds.tod.hours()))
-                        os << ampm_names().first[0];
+                        os << ampm_names().first[0].c_str();
                     else
-                        os << ampm_names().first[1];
+                        os << ampm_names().first[1].c_str();
 #endif
                 }
                 else
@@ -5683,9 +5683,9 @@ to_stream(std::basic_ostream<CharT, Traits>& os, const CharT* fmt,
                     os.width(2);
                     os << tod.seconds().count() << CharT{' '};
                     if (date::is_am(tod.hours()))
-                        os << ampm_names().first[0];
+                        os << ampm_names().first[0].c_str();
                     else
-                        os << ampm_names().first[1];
+                        os << ampm_names().first[1].c_str();
 #endif
                 }
                 else
