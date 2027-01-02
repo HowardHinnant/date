@@ -261,6 +261,10 @@ if( ENABLE_DATE_TESTING )
                 target_link_libraries( ${BIN_NAME} date-tz )
                 # HACK: because the test files don't use FQ includes:
                 target_include_directories( ${BIN_NAME} PRIVATE include/date )
+                if( MANUAL_TZ_DB )
+                    # date-tz is built without the remote API
+                    target_compile_definitions( ${BIN_NAME} PRIVATE HAS_REMOTE_API=0 )
+                endif( )
                 add_dependencies( testit ${BIN_NAME} )
             endif( )
         endforeach( )

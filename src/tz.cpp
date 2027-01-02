@@ -125,6 +125,7 @@ struct index_entry_t {
 #endif
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
@@ -3338,6 +3339,8 @@ download_to_file(const std::string& url, const std::string& local_filename,
     if (!curl)
         return false;
     curl_easy_setopt(curl.get(), CURLOPT_URL, url.c_str());
+    // Don't save the body of an HTTP error as the file
+    curl_easy_setopt(curl.get(), CURLOPT_FAILONERROR, 1L);
     if (error_buffer)
        curl_easy_setopt(curl.get(), CURLOPT_ERRORBUFFER, error_buffer);
     curl_write_callback write_cb = [](char* contents, std::size_t size, std::size_t nmemb,
@@ -3346,20 +3349,22 @@ download_to_file(const std::string& url, const std::string& local_filename,
         auto& of = *static_cast<std::ofstream*>(userp);
         auto realsize = size * nmemb;
         of.write(contents, static_cast<std::streamsize>(realsize));
-        return realsize;
+        return of ? realsize : 0;
     };
     curl_easy_setopt(curl.get(), CURLOPT_WRITEFUNCTION, write_cb);
-    decltype(curl_easy_perform(curl.get())) res;
-    {
-        std::ofstream of(local_filename,
-                         opts == download_file_options::binary ?
-                             std::ofstream::out | std::ofstream::binary :
-                             std::ofstream::out);
-        of.exceptions(std::ios::badbit);
-        curl_easy_setopt(curl.get(), CURLOPT_WRITEDATA, &of);
-        res = curl_easy_perform(curl.get());
-    }
-    return res == CURLE_OK;
+    std::ofstream of(local_filename,
+                     opts == download_file_options::binary ?
+                         std::ofstream::out | std::ofstream::binary :
+                         std::ofstream::out);
+    const bool opened = of.is_open();
+    curl_easy_setopt(curl.get(), CURLOPT_WRITEDATA, &of);
+    auto res = curl_easy_perform(curl.get());
+    of.close();
+    if (res == CURLE_OK && of)
+        return true;
+    if (opened)
+        std::remove(local_filename.c_str());
+    return false;
 }
 
 // A tzdata version is a four digit year followed by a single lowercase
@@ -3811,6 +3816,24 @@ remote_download(const std::string& version, char* error_buffer)
     return result;
 }
 
+static
+std::string
+get_version(const std::string& path);
+
+static
+bool
+has_version(const std::string& folder)
+{
+    try
+    {
+        return !get_version(folder + folder_delimiter).empty();
+    }
+    catch (const std::runtime_error&)
+    {
+        return false;
+    }
+}
+
 bool
 remote_install(const std::string& version)
 {
@@ -3823,6 +3846,15 @@ remote_install(const std::string& version)
     auto gz_file = get_download_gz_file(version);
     if (file_exists(gz_file))
     {
+        // Keep a working database until the new one is known to be readable.
+        const std::string backup = install + ".remote_install.old";
+        if (has_version(install))
+        {
+            if (file_exists(backup))
+                remove_folder_and_subfolders(backup);
+            std::rename(install.c_str(), backup.c_str());
+        }
+        // Still there if it is unusable or can't be renamed, e.g. a mount point
         if (file_exists(install))
             remove_folder_and_subfolders(install);
         if (make_directory(install))
@@ -3837,6 +3869,17 @@ remote_install(const std::string& version)
             if (!move_file(mapping_file_source, mapping_file_dest))
                 success = false;
 #  endif  // _WIN32
+        }
+        if (!has_version(install))
+            success = false;
+        if (!success && file_exists(install))
+            remove_folder_and_subfolders(install);
+        if (file_exists(backup))
+        {
+            if (success)
+                remove_folder_and_subfolders(backup);
+            else
+                std::rename(backup.c_str(), install.c_str());
         }
     }
     return success;
