@@ -21,6 +21,9 @@
 // SOFTWARE.
 
 #include "tz.h"
+#include "tz_private.h"
+#include <cassert>
+#include <sstream>
 #include <type_traits>
 
 int
@@ -34,4 +37,27 @@ main()
     static_assert(!is_copy_assignable<time_zone>{}, "");
     static_assert( is_nothrow_move_constructible<time_zone>{}, "");
     static_assert( is_nothrow_move_assignable<time_zone>{}, "");
+
+#if !USE_OS_TZDB && !defined(DATE_BUILD_DLL) && !defined(DATE_USE_DLL)
+    using namespace std::chrono;
+    using date::detail::MonthDayTime;
+    using date::detail::tz;
+    const date::year y{2020};
+    const MonthDayTime local{jan/3, tz::local};
+    const MonthDayTime standard{jan/3, tz::standard};
+    MonthDayTime utc;
+    istringstream in{"Jan 1 36:00u Jan 1 23:00u"};
+    in.exceptions(ios::failbit | ios::badbit);
+    in >> utc;
+
+    // Jan 1 at 36:00 UTC is Jan 3 at midnight in UTC+12.
+    assert(utc.compare(y, standard, y, hours{12}, minutes{60}) == 0);
+    assert(utc.compare(y, local, y, hours{12}, minutes{60}) == 1);
+    assert(local.compare(y, utc, y, hours{12}, minutes{60}) == -1);
+    assert(utc.compare(y, local, y, hours{12}, minutes{-60}) == -1);
+
+    // A large offset alone can also bridge two calendar dates.
+    in >> utc;
+    assert(utc.compare(y, standard, y, hours{25}, minutes{0}) == 0);
+#endif
 }
